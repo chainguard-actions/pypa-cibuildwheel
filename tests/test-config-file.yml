@@ -1,0 +1,45 @@
+name: Test config-file input is honored
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # No CIBW_SKIP here: only the config file skips all builds. If the
+      # config-file input were ignored, cibuildwheel would try to run a
+      # manylinux container and fail.
+      CIBW_ALLOW_EMPTY: "1"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: py
+        with:
+          python-version: "3.12"
+          update-environment: false
+      - name: Upgrade pip in the installer interpreter
+        env:
+          PY: ${{ steps.py.outputs.python-path }}
+        run: |
+          "$PY" -m pip install --upgrade pip
+          "$PY" -m pip --version
+      - id: action
+        uses: .
+        with:
+          package-dir: tests/fixtures/pkg
+          config-file: tests/fixtures/skip-all.toml
+          output-dir: custom-wheelhouse
+          python-path: ${{ steps.py.outputs.python-path }}
+      - name: Assert success
+        env:
+          OUTCOME: ${{ steps.action.outcome }}
+        run: |
+          echo "outcome: $OUTCOME"
+          if [ "$OUTCOME" != "success" ]; then
+            echo "FAIL: expected success"
+            exit 1
+          fi
+          if [ ! -e "$RUNNER_TEMP/cibw/bin.clean/cibuildwheel" ]; then
+            echo "FAIL: cibuildwheel not installed"
+            exit 1
+          fi
+          echo "PASS"

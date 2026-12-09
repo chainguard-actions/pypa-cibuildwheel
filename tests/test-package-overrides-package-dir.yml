@@ -1,0 +1,38 @@
+name: Test package input takes precedence over package-dir
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      CIBW_SKIP: "*"
+      CIBW_ALLOW_EMPTY: "1"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: py
+        with:
+          python-version: "3.12"
+          update-environment: false
+      - name: Upgrade pip in the installer interpreter
+        env:
+          PY: ${{ steps.py.outputs.python-path }}
+        run: |
+          "$PY" -m pip install --upgrade pip
+          "$PY" -m pip --version
+      - id: action
+        uses: .
+        with:
+          package: tests/fixtures/pkg
+          package-dir: does-not-exist-dir
+          python-path: ${{ steps.py.outputs.python-path }}
+      - name: Assert success (package was used, not package-dir)
+        env:
+          OUTCOME: ${{ steps.action.outcome }}
+        run: |
+          echo "outcome: $OUTCOME"
+          if [ "$OUTCOME" != "success" ]; then
+            echo "FAIL: expected success"
+            exit 1
+          fi
+          echo "PASS"
