@@ -21,6 +21,7 @@ Hardened by [Chainguard](https://www.chainguard.dev) from the upstream action at
 | v4.3.3 | [`v4.3.3`](https://github.com/chainguard-actions/pypa-cibuildwheel/tree/v4.3.3) | [`8c2dcd2`](https://github.com/pypa/cibuildwheel/commit/8c2dcd2e96041a619f5ff03c9638d7941e2553a4) | [`HARDENING.md`](https://github.com/chainguard-actions/pypa-cibuildwheel/blob/v4.3.3/HARDENING.md) |
 | v4.3.4 | [`v4.3.4`](https://github.com/chainguard-actions/pypa-cibuildwheel/tree/v4.3.4) | [`b9e566a`](https://github.com/pypa/cibuildwheel/commit/b9e566a2b284570af229f6c2a33673410d0389a3) | [`HARDENING.md`](https://github.com/chainguard-actions/pypa-cibuildwheel/blob/v4.3.4/HARDENING.md) |
 | v4.3.5 | [`v4.3.5`](https://github.com/chainguard-actions/pypa-cibuildwheel/tree/v4.3.5) | [`f9b966c`](https://github.com/pypa/cibuildwheel/commit/f9b966cfadf4109556cadc5bb39ddb72d0ce664e) | [`HARDENING.md`](https://github.com/chainguard-actions/pypa-cibuildwheel/blob/v4.3.5/HARDENING.md) |
+| v4.4.0 | [`v4.4.0`](https://github.com/chainguard-actions/pypa-cibuildwheel/tree/v4.4.0) | [`c00fd09`](https://github.com/pypa/cibuildwheel/commit/c00fd09edf27d24e38c7ca523f71e198115bee93) | [`HARDENING.md`](https://github.com/chainguard-actions/pypa-cibuildwheel/blob/v4.4.0/HARDENING.md) |
 
 ## Privacy
 
