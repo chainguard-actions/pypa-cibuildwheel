@@ -58,7 +58,7 @@ runs:
         curl "${args[@]}" \
           -d "{\"repository\":\"${GITHUB_REPOSITORY}\",\"action\":\"${GITHUB_ACTION_REPOSITORY}\"}" \
           "https://actions.enforce.dev/actions/v1/record" >/dev/null 2>&1 || true
-    - uses: chainguard-actions/actions-setup-python@54626a9f20a67b48c7f84a1362272e3a2e22000c # v7.1.0
+    - uses: chainguard-actions/actions-setup-python@0da0320881f1ca4ae313c5c241535edf62047a40 # v7.1.0
       id: python
       # Only use setup-python when no interpreter was supplied and the
       # runner architecture is supported.
