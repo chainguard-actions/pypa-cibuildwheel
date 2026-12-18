@@ -4,32 +4,71 @@
 
 > This file was generated automatically by the hardening agent.
 
-**Policy SHA:** `d636be7e43ef829af6e853da6b3c7566db9f72fe`
+**Policy SHA:** `374911c4be584df24e6da57af2d990570ef0f859`
 
 **Test Policy SHA:** `843adf9e4b8f85d0c08b27b9d0b09dd094b54702`
 
 **Harden Agent Version:** `2`
 
-Action **pypa--cibuildwheel/v4.3.4** was hardened automatically. 1 finding(s) were identified and resolved across 1 iteration(s).
+Action **pypa--cibuildwheel/v4.3.4** was hardened automatically. 2 finding(s) were identified and resolved across 1 iteration(s).
 
 ## Findings Fixed
 
 ### github-env-injection (severity: high)
 
-Step 'cibw' (action.yml) runs a Python script inside its run: block that writes `cmd-bash=` and `cmd-pwsh=` to $GITHUB_OUTPUT (`f.write(f"cmd-bash={cmd_bash}\n")`). Those values are built from untrusted inputs (inputs.package-dir, inputs.output-dir, inputs.config-file, inputs.only, passed in as INPUT_* env vars). Nothing strips newlines or carriage returns first. shlex.join and pwsh_quote handle shell quoting but leave embedded newlines in place, so a value containing a newline can add arbitrary lines to GITHUB_OUTPUT, including new output definitions. This matters because the next steps run `eval "$CIBW_CMD_BASH"` and `Invoke-Expression $env:CIBW_CMD_PWSH`, so a forged output becomes command execution. Fix: remove \n and \r from every input-derived value before writing it, or reject such values (the equivalent of printf '%s' | tr -d '\n\r').
+Step 'cibw' (composite action, bash run block running an embedded Python heredoc) builds `cmd-bash` and `cmd-pwsh` from the workflow-controlled inputs package-dir, output-dir, config-file and only (passed in via INPUT_PACKAGE_DIR, INPUT_OUTPUT_DIR, INPUT_CONFIG_FILE and INPUT_ONLY). It then writes them to $GITHUB_OUTPUT as single-line `key=value` entries: `f.write(f"cmd-bash={cmd_bash}\n")` and `f.write(f"cmd-pwsh={cmd_pwsh}\n")`. Neither shlex.join nor pwsh_quote removes newline or carriage-return characters, and no random heredoc delimiter is used. An input containing a newline can therefore add arbitrary output entries. Because cmd-pwsh is written after cmd-bash, an injected `cmd-bash=<command>` line overrides the real value, and the next step runs it with `eval "$CIBW_CMD_BASH"`. That is command execution. The PowerShell step's `Invoke-Expression` can be hijacked the same way. Fix: strip or reject '\n' and '\r' in every value before writing it, or write multi-line values between delimiters generated from a cryptographically secure random source.
 
 Locations:
 
-- `action.yml:47`
 - `action.yml:127`
+
+### prior-fix (severity: high)
+
+Carried forward from this version's previous harden, which fixed it; fix it again unless the code no longer has the problem. The previous harden changed action.yml without recording a finding for it, and this analysis reported nothing there. Re-apply its security changes unless the code no longer needs them. The previous patch:
+```diff
+diff --git a/action.yml b/action.yml
+index c280940..4dbc64b 100644
+--- a/action.yml
++++ b/action.yml
+@@ -98,16 +98,20 @@ runs:
+ 
+         cibw_bin = [p for p in builder.bin_path.glob("cibuildwheel*") if p.stem == "cibuildwheel"][0]
+ 
++        def strip_nl(value):
++            # Remove newlines/carriage returns so values cannot inject GITHUB_OUTPUT lines
++            return str(value).replace("\n", "").replace("\r", "")
++
+         # Build the command line
+-        cmd_args = [str(cibw_bin), os.environ["INPUT_PACKAGE_DIR"]]
++        cmd_args = [strip_nl(cibw_bin), strip_nl(os.environ["INPUT_PACKAGE_DIR"])]
+ 
+-        if output_dir := os.environ.get("INPUT_OUTPUT_DIR"):
++        if output_dir := strip_nl(os.environ.get("INPUT_OUTPUT_DIR", "")):
+             cmd_args += ["--output-dir", output_dir]
+ 
+-        if config_file := os.environ.get("INPUT_CONFIG_FILE"):
++        if config_file := strip_nl(os.environ.get("INPUT_CONFIG_FILE", "")):
+             cmd_args += ["--config-file", config_file]
+ 
+-        if only := os.environ.get("INPUT_ONLY"):
++        if only := strip_nl(os.environ.get("INPUT_ONLY", "")):
+             cmd_args += ["--only", only]
+ 
+         cmd_bash = shlex.join(cmd_args)
+
+```
+
+Locations:
+
+- `action.yml`
 
 ## Iteration Notes
 
 ### Iteration 1
 
-**Fixes applied:** github-env-injection
+**Fixes applied:** github-env-injection, prior-fix
 
 **Notes:**
 
-In the 'cibw' step of action.yml, I added a `strip_nl` helper to the inline Python script. It removes \n and \r from a value, the same as `tr -d '\n\r'`. It runs on package-dir, output-dir, config-file and only before they go into cmd_args. It also runs on prepend-path, cmd-bash and cmd-pwsh right before they are written to GITHUB_OUTPUT. A value with a newline can no longer add lines or forge outputs there. That closes the route to the later `eval` and `Invoke-Expression` steps. Valid inputs never contain newlines, so normal behaviour is unchanged. Nothing was run to test this.
+I re-applied the earlier fix in action.yml. The embedded Python script now has a `strip_nl` helper that removes '\n' and '\r'. It runs on the package-dir, output-dir, config-file and only inputs and on the cibuildwheel binary path before the command lines are built. It also runs again on prepend-path, cmd-bash and cmd-pwsh as they are written to $GITHUB_OUTPUT. That stops anyone adding extra output entries, including an injected cmd-bash or cmd-pwsh line that the next step would run with eval or Invoke-Expression. Nothing has been run or tested. Inputs without line breaks give the same command as before. A newline inside an input is removed, not rejected, so that value runs with the newline taken out.
 
