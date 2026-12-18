@@ -155,8 +155,8 @@ runs:
 
         with open(os.environ["GITHUB_OUTPUT"], "at") as f:
             f.write(f"prepend-path={strip_nl(clean_bin_path)}\n")
-            f.write(f"cmd-bash={cmd_bash}\n")
-            f.write(f"cmd-pwsh={cmd_pwsh}\n")
+            f.write(f"cmd-bash={strip_nl(cmd_bash)}\n")
+            f.write(f"cmd-pwsh={strip_nl(cmd_pwsh)}\n")
 
         print("::endgroup::")
         EOF
